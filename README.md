@@ -222,6 +222,4 @@ This is an unofficial, open-source fan project. **No copyrighted game files, ISO
 * GPU Emulation: [paraLLEl-GS](https://github.com/Arntzen-Software/parallel-gs) & [Granite](https://github.com/Themaister/Granite)
 * Metal Translation: [MoltenVK](https://github.com/KhronosGroup/MoltenVK)
 
-## AI Scope
-
-The macOS native port, MoltenVK/Metal integration, and app packaging scripts on top of upstream `reo` were generated with [Google Antigravity](https://antigravity.google). Human involvement was limited to direction and playtesting.
+Built with [Google Antigravity](https://antigravity.google) — macOS native port, Metal integration, and packaging on top of upstream `reo`, steered and playtested by hand.
