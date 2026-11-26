@@ -28,7 +28,7 @@
 
 ## ✨ Features
 
-- **One-Step Compiler:** Drag and drop your `.iso` into the script, and it outputs a double-clickable macOS `.app` bundle.
+- **Native Mac Compiler App:** Double-click `MakeOutbreakApp.command` to open a clean Apple-HIG SwiftUI app with toggles for resolution, anti-aliasing, Game Mode, and controls—and build **File #1**, **File #2**, or **both at the same time**.
 - **Auto-Detection:** Automatically identifies and verifies whether your disc is **File #1** or **File #2**.
 - **Authentic Cover Art Icon:** Automatically fetches and formats the official high-resolution retail box cover into a crisp macOS `AppIcon.icns`.
 - **Anti-Pixelation & 4K Supersampling:** Defaults to **4× internal resolution** (4K internal render) with hardware **SMAA** edge anti-aliasing and smooth bilinear filtering for crystal-clear visuals on Retina displays.
@@ -166,7 +166,7 @@ You can switch to the **Modern Controls** preset (`--modern-controls`, GUI toggl
 
 The default settings are tuned specifically for Apple Silicon Retina screens:
 * **Internal Resolution:** Defaults to **`4` (4× supersampling / 4K Ultra)**. You can change it to `2` (2× HD) or `1` (original 480p pixel look).
-* **Anti-Aliasing:** Hardware SMAA (`REO_POST_AA=smaa`) smooths rough polygon edges without blurring HUD elements.
+* **Anti-Aliasing:** Hardware SMAA (`REO_POST_AA=smaa`) smooths rough polygon edges without blurring HUD elements. Press **`F4`** in-game at any time to toggle anti-aliasing on or off.
 * **Display Filtering:** Smooth bilinear texture filtering is on by default. Press **`F2`** in-game at any time to toggle between smooth filtering and raw pixels.
 
 ---
@@ -201,7 +201,7 @@ When new updates are released to the compiler script or the underlying engine:
    ```
    *(If you also want to pull changes from the original upstream project `Ninjacornix/reo`, run `git fetch upstream && git merge upstream/main`.)*
 
-2. **Rebuild the `.app`:**
+2. **Rebuild the `.app`** (double-click `MakeOutbreakApp.command` to use the GUI, or run in Terminal):
    ```zsh
    ./MakeOutbreakApp.command "/path/to/Resident Evil Outbreak.iso"
    ```
