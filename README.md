@@ -221,3 +221,5 @@ This is an unofficial, open-source fan project. **No copyrighted game files, ISO
 * Static Recompilation: [PS2Recomp](https://github.com/sp00nznet/PS2Recomp)
 * GPU Emulation: [paraLLEl-GS](https://github.com/Arntzen-Software/parallel-gs) & [Granite](https://github.com/Themaister/Granite)
 * Metal Translation: [MoltenVK](https://github.com/KhronosGroup/MoltenVK)
+
+**AI scope:** The macOS native port, MoltenVK/Metal integration, and app packaging scripts on top of upstream `reo` were generated with [Google Antigravity](https://antigravity.google); human involvement was limited to direction and playtesting.
