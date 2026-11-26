@@ -13,6 +13,10 @@
 #include <chrono>
 #include "../../../runtime/gs/performance.h"
 
+namespace reo::macos_input {
+bool post_aa_enabled();
+}
+
 namespace reo_gpu_present {
 class ResidentMetalPresenter {
     Vulkan::Device& device_;
@@ -280,7 +284,9 @@ class ResidentMetalPresenter {
             *source, VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
             VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_WRITE_BIT,
             VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
-        if (smaa_)
+        const bool aaEnabled = reo::macos_input::post_aa_enabled();
+        const bool useSmaa = smaa_ && aaEnabled;
+        if (useSmaa)
             smaa_->prepare(*command, *source, program_, linear, layoutFlags());
         auto& image = images_.at(index);
         command->image_barrier(
@@ -296,9 +302,8 @@ class ResidentMetalPresenter {
         command->set_cull_mode(VK_CULL_MODE_NONE);
         command->set_depth_test(false, false);
         command->set_blend_enable(false);
-        const char* aa = std::getenv("REO_POST_AA");
-        const bool fxaa = aa && std::strcmp(aa, "fxaa") == 0;
-        if (smaa_)
+        const bool fxaa = aaEnabled && !smaa_;
+        if (useSmaa)
             smaa_->bindBlend(*command);
         else {
             command->set_program(program_);

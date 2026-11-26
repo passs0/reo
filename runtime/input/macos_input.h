@@ -8,4 +8,5 @@ bool display_available();
 void capture();
 void rumble(uint32_t motors);
 DualShock2State read(int port, bool keyboard = true);
+bool post_aa_enabled();
 }

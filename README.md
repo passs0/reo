@@ -66,15 +66,12 @@ You must provide your own legally dumped disc image (BYOG model). The compiler v
 
 ## 🚀 Quick Start
 
-### Method 1: Run from Terminal
+### Method 1: Native Mac Compiler App (Easiest)
 
-1. Open **Terminal** from Applications → Utilities.
-2. Drag **`MakeOutbreakApp.command`** from Finder into the Terminal window.
-3. Type a space, then drag your supported Outbreak `.iso` file into the window.
-4. Press **Return** and keep Terminal open while the app is built.
-
-This runs the command with the ISO path as its argument. Do not double-click the
-`.command` file in Finder.
+1. Double-click **`MakeOutbreakApp.command`** in Finder.
+2. A native macOS **Outbreak Compiler** window opens.
+3. Choose or drag-and-drop your **File #1** ISO, **File #2** ISO, or **both at the same time**.
+4. Toggle your preferred resolution, anti-aliasing, Game Mode, and controller layout, then click **Build Mac App** (or **Build Both Mac Apps**).
 
 ---
 
@@ -91,6 +88,9 @@ cd reo
 #### Custom Options:
 
 ```zsh
+# Enable Modern Controls (L2 Aim, L2+R2 Shoot, L3/Square Run):
+python3 make_mac_app.py "/path/to/game.iso" --modern-controls
+
 # Lower to 2x HD or 1x native 480p if needed on older hardware:
 python3 make_mac_app.py "/path/to/game.iso" --resolution 2
 
@@ -106,23 +106,34 @@ python3 make_mac_app.py "/path/to/game.iso" --link-iso
 
 ---
 
-## 🎮 Complete Controls Guide
+## 🎮 Complete Controls & In-Game Shortcuts
 
-### Modern Controller Layout (Default for Gamepads)
-Connected controllers (PS4, PS5, Xbox, Switch Pro) automatically use a **Modern Controls** preset (`REO_MODERN_CONTROLS=1`, similar to Resident Evil 2/4 Remake) so you don't have to use the clunky original PS2 triggers:
+### In-Game Live Toggles (Anytime)
 
-| Action | PlayStation Controller | Xbox Controller |
+You can toggle any added enhancement on or off live while playing:
+
+| Shortcut | Action |
+| :--- | :--- |
+| **`F2`** | Toggle **Bilinear Smoothing** (Smooth vs. Raw Pixels) |
+| **`F3`** | Toggle **Modern Controls** vs. **Original PS2 Controls** |
+| **`F4`** | Toggle **Anti-Aliasing** (SMAA/FXAA vs. Off) |
+| **`F11`** *(or `Ctrl+Cmd+F`)* | Toggle **Native Fullscreen / Apple Game Mode** |
+
+### Controller Layouts
+By default, connected gamepads (PS4, PS5, Xbox, Switch Pro) use the **original PS2 button layout** (`REO_MODERN_CONTROLS=0`), matching how the game was designed.
+
+You can switch to the **Modern Controls** preset (`--modern-controls`, GUI toggle, or press **`F3`** in-game) for a Resident Evil 2/4 Remake-style layout:
+
+| Action | Original PS2 (Default) | Modern Controls (`F3`) |
 | :--- | :--- | :--- |
-| **Aim Weapon** | **Hold `L2`** | **Hold `LT`** |
-| **Shoot / Attack** | **Hold `L2` + Press `R2`** | **Hold `LT` + Press `RT`** |
-| **Interact / Confirm / Open Doors** | **`Cross (✕)`** | **`A`** |
-| **Cancel / Back / Quit Menu** | **`Circle (○)`** | **`B`** |
-| **Inventory / Status** | **`Triangle (△)`** | **`Y`** |
-| **Run / Sprint** | **Hold `Square (□)`** or **Click `L3`** | **Hold `X`** or **Click `LS`** |
-| **Tackle / Special Ability** | **`R2`** *(when not aiming)* | **`RT`** *(when not aiming)* |
-| **Switch Target** | **`L1` / `R1`** | **`LB` / `RB`** |
-
-*(Prefer the original PS2 trigger layout? Pass `--classic-controls` when building or set `REO_MODERN_CONTROLS=0`.)*
+| **Aim Weapon** | Hold **`R1`** | Hold **`L2`** / `LT` |
+| **Shoot / Attack** | Hold `R1` + Press **`Cross (✕)`** | Hold **`L2` + Press `R2`** (`LT` + `RT`) |
+| **Interact / Confirm** | **`Cross (✕)`** / `A` | **`Cross (✕)`** / `A` |
+| **Cancel / Back / Quit** | **`Circle (○)`** / `B` | **`Circle (○)`** / `B` |
+| **Inventory / Status** | **`Triangle (△)`** / `Y` | **`Triangle (△)`** / `Y` |
+| **Run / Sprint** | Hold **`Square (□)`** / `X` | Hold **`Square (□)`** / `X` or **Click `L3`** |
+| **Tackle / Special Ability** | **`R2`** / `RT` | **`R2`** / `RT` *(when not aiming)* |
+| **Switch Target** | **`L1` / `L2`** | **`L1` / `R1`** |
 
 ### How to Run 🏃‍♂️
 * **Keyboard:** Hold **`Q`** (Square) while moving with **`W`, `A`, `S`, `D`**.

@@ -339,8 +339,9 @@ def create_app_bundle(
     custom_cover: Path = None,
     resolution_scale: int = 4,
     post_aa: str = "smaa",
+    linear_filter: bool = True,
     fullscreen: bool = True,
-    modern_controls: bool = True,
+    modern_controls: bool = False,
     embed_iso: bool = True,
 ):
     game = GAMES[game_key]
@@ -410,7 +411,7 @@ fi
 
 # Graphics Quality & Anti-Aliasing (Fixes pixelation on Retina displays)
 : ${{REO_INTERNAL_RESOLUTION:="{resolution_scale}"}}    # 4 = 4x scale (4K Ultra supersampled), 2 = 2x HD, 1 = native 480p
-: ${{REO_DISPLAY_FILTER:="linear"}}                    # Smooth bilinear texture sampling (toggle with F2)
+: ${{REO_DISPLAY_FILTER:="{'linear' if linear_filter else 'nearest'}"}}  # Smooth bilinear texture sampling (toggle with F2)
 : ${{REO_POST_AA:="{post_aa}"}}                         # Hardware edge smoothing: smaa or fxaa
 : ${{REO_FULLSCREEN:="{'1' if fullscreen else '0'}"}}  # 1 = Native macOS fullscreen (triggers Apple Game Mode)
 : ${{REO_MODERN_CONTROLS:="{'1' if modern_controls else '0'}"}}  # 1 = L2 Aim, L2+R2 Shoot, L3/Square Run
@@ -529,14 +530,19 @@ def main():
         help="Post-processing anti-aliasing method: smaa (default, crisp edge smoothing), fxaa (soft), or none",
     )
     parser.add_argument(
+        "--no-linear-filter",
+        action="store_true",
+        help="Use raw nearest-neighbor pixels instead of smooth bilinear filtering",
+    )
+    parser.add_argument(
         "--windowed",
         action="store_true",
         help="Start in windowed mode instead of fullscreen (note: fullscreen triggers macOS Game Mode)",
     )
     parser.add_argument(
-        "--classic-controls",
+        "--modern-controls",
         action="store_true",
-        help="Use classic PS2 controller layout (R1+Cross to shoot) instead of Modern Controls (L2+R2 to shoot)",
+        help="Enable Modern Controls on gamepads (L2 Aim, L2+R2 Shoot, L3/Square Run) instead of original PS2 layout",
     )
     parser.add_argument(
         "--link-iso",
@@ -631,8 +637,9 @@ def main():
         custom_cover=args.cover,
         resolution_scale=args.resolution,
         post_aa=args.post_aa,
+        linear_filter=not args.no_linear_filter,
         fullscreen=not args.windowed,
-        modern_controls=not args.classic_controls,
+        modern_controls=args.modern_controls,
         embed_iso=not args.link_iso,
     )
 
@@ -640,7 +647,12 @@ def main():
     print(f"  BUILD SUCCEEDED! ")
     print("=======================================================")
     print(f"Application Bundle: {app_bundle.resolve()}")
-    print("\n🎮 QUICK CONTROLS CHEAT SHEET:")
+    print("\n⌨️  IN-GAME SHORTCUTS (Toggle anytime):")
+    print("  • F2:  Toggle Bilinear Smoothing (Smooth vs. Raw Pixels)")
+    print("  • F3:  Toggle Modern Controls (L2+R2 Shoot, L3 Run vs. Classic PS2)")
+    print("  • F4:  Toggle Anti-Aliasing (SMAA/FXAA vs. Off)")
+    print("  • F11: Toggle Native Fullscreen / Apple Game Mode")
+    print("\n🎮 KEYBOARD CONTROLS:")
     print("  • Move:       W / A / S / D")
     print("  • RUN:        Hold 'Q' while moving (W + Q)")
     print("  • Action:     Space (Cross)")
@@ -649,7 +661,6 @@ def main():
     print("  • Tackle:     '4' (R2 special ability)")
     print("  • Inventory:  'R' (Triangle)")
     print("  • Back/Exit:  'E' (Circle)")
-    print("  • Toggle AA:  Press 'F2' in-game to toggle bilinear filter")
     print("\nSaves & memory cards are stored at:")
     print("  ~/Library/Application Support/OutbreakRecomp/memory-cards/")
     print("=======================================================\n")

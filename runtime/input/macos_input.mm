@@ -66,6 +66,17 @@ struct Configuration {
     }
 };
 const Configuration& config() { static const Configuration value; return value; }
+std::atomic<bool>& modernControlsActive() {
+    static std::atomic<bool> flag{config().modernControls};
+    return flag;
+}
+std::atomic<bool>& postAAActive() {
+    static std::atomic<bool> flag{[]() {
+        const char* aa = std::getenv("REO_POST_AA");
+        return aa && std::strcmp(aa, "none") != 0 && std::strcmp(aa, "off") != 0;
+    }()};
+    return flag;
+}
 constexpr int pressureBits[12] = {5,7,4,6,12,13,14,15,10,11,8,9};
 DualShock2State remap(const DualShock2State& source) {
     auto target = source;
@@ -133,6 +144,20 @@ void capture() {
             if (event.keyCode < keys.size())
                 keys[event.keyCode] = event.type == NSEventTypeKeyDown &&
                     !(event.modifierFlags & NSEventModifierFlagCommand);
+            if (event.type == NSEventTypeKeyDown && !event.ARepeat) {
+                if (event.keyCode == 0x63) { // F3: Toggle Modern Controls
+                    const bool next = !modernControlsActive().load(std::memory_order_relaxed);
+                    modernControlsActive().store(next, std::memory_order_relaxed);
+                    std::fprintf(stderr, "[INPUT-MACOS] Modern Controls: %s\n", next ? "ON" : "OFF");
+                } else if (event.keyCode == 0x76) { // F4: Toggle Post-AA (SMAA/FXAA)
+                    const bool next = !postAAActive().load(std::memory_order_relaxed);
+                    postAAActive().store(next, std::memory_order_relaxed);
+                    std::fprintf(stderr, "[INPUT-MACOS] Post-AA: %s\n", next ? "ON" : "OFF");
+                } else if (event.keyCode == 0x67) { // F11: Toggle Native Fullscreen (Game Mode)
+                    if (NSWindow* win = NSApp.keyWindow ?: NSApp.mainWindow)
+                        [win toggleFullScreen:nil];
+                }
+            }
             return event;
         }];
     (void)monitor;
@@ -168,7 +193,7 @@ void capture() {
             button(pad, PS2_DOWN, gamepad.dpad.down.pressed, 3, gamepad.dpad.down.value);
             button(pad, PS2_LEFT, gamepad.dpad.left.pressed, 1, gamepad.dpad.left.value);
             button(pad, PS2_RIGHT, gamepad.dpad.right.pressed, 0, gamepad.dpad.right.value);
-            if (config().modernControls) {
+            if (modernControlsActive().load(std::memory_order_relaxed)) {
                 const bool aiming = gamepad.leftTrigger.value > 0.12f;
                 const bool shooting = aiming && (gamepad.rightTrigger.value > 0.12f);
                 const bool tackle = !aiming && (gamepad.rightTrigger.value > 0.12f);
@@ -242,5 +267,8 @@ DualShock2State read(int port, bool includeKeyboard) {
             result.right_y = keyboard.right_y;
     }
     return result;
+}
+bool post_aa_enabled() {
+    return postAAActive().load(std::memory_order_relaxed);
 }
 }
