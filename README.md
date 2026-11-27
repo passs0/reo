@@ -34,7 +34,7 @@ Provide your own legally dumped NTSC-U disc image:
 
 ## Install & Build
 
-Requires an Apple Silicon Mac (macOS 12+), Xcode Command Line Tools (`xcode-select --install`), and Homebrew build tools:
+Requires an Apple Silicon Mac (macOS 14+ for the compiler GUI; macOS 12+ for the generated game app), Xcode Command Line Tools (`xcode-select --install`), and Homebrew build tools:
 
 ```zsh
 brew install cmake ninja glslang spirv-tools molten-vk vulkan-headers

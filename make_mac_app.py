@@ -218,7 +218,7 @@ def generate_icns_from_image(image_path: Path, output_icns: Path):
 
         # Scale preserving aspect ratio within 1024x1024 box, then pad with stylish dark border
         subprocess.run(
-            ["sips", "-z", "1024", "724", str(converted_png), "--out", str(converted_png)],
+            ["sips", "-Z", "1024", str(converted_png), "--out", str(converted_png)],
             check=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -307,6 +307,7 @@ def prepare_cover_icon(game_key: str, custom_cover: Path, output_icns: Path):
     cover_url = GAMES[game_key].get("cover_url")
     if cover_url:
         print(f"Downloading cover art from {cover_url}...")
+        tmp_path = None
         try:
             with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tmp_file:
                 tmp_path = Path(tmp_file.name)
@@ -317,10 +318,12 @@ def prepare_cover_icon(game_key: str, custom_cover: Path, output_icns: Path):
             with urllib.request.urlopen(req, timeout=10) as resp, open(tmp_path, "wb") as out:
                 out.write(resp.read())
             generate_icns_from_image(tmp_path, output_icns)
-            tmp_path.unlink(missing_ok=True)
             return
         except Exception as e:
             print(f"Notice: Online cover download skipped ({e}). Using bundled icon.")
+        finally:
+            if tmp_path is not None:
+                tmp_path.unlink(missing_ok=True)
 
     # Ultimate fallback: media/icons/app-icon.png
     fallback_png = ROOT / "media/icons/app-icon.png"
