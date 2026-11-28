@@ -122,7 +122,7 @@ def main():
     run(sys.executable, ROOT / "tools/local_build/generate_catalogues.py", "--elf", elf,
         "--manifest", metadata / "local_source_catalogues.json", "--output",
         ps2 / "ps2xRuntime/src/lib/local_source_catalogues")
-    run("cmake", "-S", ps2, "-B", build / "ps2recomp", "-G", "Ninja",
+    run("cmake", "-Wno-deprecated", "-S", ps2, "-B", build / "ps2recomp", "-G", "Ninja",
         "-DCMAKE_BUILD_TYPE=Release", "-DPS2X_MACOS_METAL_PRESENT=ON",
         "-DPS2X_BUILD_RECOMP=ON", "-DPS2X_BUILD_RUNTIME=ON",
         "-DPS2X_BUILD_ANALYZER=OFF", "-DPS2X_BUILD_TEST=OFF", "-DPS2X_BUILD_STUDIO=OFF",
@@ -130,7 +130,7 @@ def main():
         f"-DFETCHCONTENT_SOURCE_DIR_TOML11={toml11}")
     run("cmake", "--build", build / "ps2recomp", "--target", "ps2_recomp", "ps2_runtime",
         "--parallel", args.jobs)
-    run("cmake", "-S", ROOT / "tools/parallel_gs_check", "-B", build / "graphics", "-G", "Ninja",
+    run("cmake", "-Wno-deprecated", "-S", ROOT / "tools/parallel_gs_check", "-B", build / "graphics", "-G", "Ninja",
         "-DCMAKE_BUILD_TYPE=Release", f"-DPARALLEL_GS_SOURCE={gs}")
     run("cmake", "--build", build / "graphics", "--target", "parallel_gs_check", "--parallel", args.jobs)
     controls = Path(tempfile.mkdtemp(prefix="moltenvk-controls-", dir=build))
@@ -241,7 +241,7 @@ def build_file2(args, build, ps2, gs, elfio, toml11, metal_driver):
     run(sys.executable, ROOT / "tools/local_build/generate_catalogues.py", "--elf", elf,
         "--manifest", metadata / "local_source_catalogues.json", "--output",
         runtime / "ps2xRuntime/src/lib/local_source_catalogues")
-    run("cmake", "-S", runtime, "-B", work / "ps2recomp", "-G", "Ninja",
+    run("cmake", "-Wno-deprecated", "-S", runtime, "-B", work / "ps2recomp", "-G", "Ninja",
         "-DCMAKE_BUILD_TYPE=Release", "-DPS2X_MACOS_METAL_PRESENT=ON",
         "-DPS2X_BUILD_RECOMP=ON", "-DPS2X_BUILD_RUNTIME=ON",
         "-DPS2X_BUILD_ANALYZER=OFF", "-DPS2X_BUILD_TEST=OFF", "-DPS2X_BUILD_STUDIO=OFF",
@@ -251,7 +251,7 @@ def build_file2(args, build, ps2, gs, elfio, toml11, metal_driver):
     run("cmake", "--build", work / "ps2recomp", "--target", "ps2_recomp", "ps2_runtime",
         "--parallel", args.jobs)
     # The GPU backend build is game-independent and shared with File #1.
-    run("cmake", "-S", ROOT / "tools/parallel_gs_check", "-B", build / "graphics", "-G", "Ninja",
+    run("cmake", "-Wno-deprecated", "-S", ROOT / "tools/parallel_gs_check", "-B", build / "graphics", "-G", "Ninja",
         "-DCMAKE_BUILD_TYPE=Release", f"-DPARALLEL_GS_SOURCE={gs}")
     run("cmake", "--build", build / "graphics", "--target", "parallel_gs_check", "macos_present_check",
         "--parallel", args.jobs)
