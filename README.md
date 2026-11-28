@@ -20,10 +20,10 @@
 
 ## What it does
 
-- **Native macOS app compiler:** Open `MakeOutbreakApp.command` to pick your File #1 ISO, File #2 ISO, or both, tweak graphics and control presets, and build standalone `.app` bundles.
-- **4K supersampling & SMAA:** Renders at `4×` internal resolution by default with hardware SMAA and smooth bilinear filtering.
+- **Native Swift macOS compiler:** Open `MakeOutbreakApp.command` to launch the SwiftUI compiler app, pick your File #1 ISO, File #2 ISO, or both (or drop an existing `.app` to update without the ISO), and install directly to `/Applications`.
+- **4K supersampling & SMAA:** Renders at `4×` internal resolution by default with hardware SMAA, smooth bilinear filtering, and automatic cursor hiding.
 - **macOS Game Mode:** Launches in native fullscreen so macOS 14+ automatically enables Game Mode and low-latency controller scheduling.
-- **Self-contained output:** Bundles shaders, MoltenVK, and cover-art icons into `Resident Evil Outbreak.app` / `Resident Evil Outbreak - File #2.app`, while storing saves in `~/Library/Application Support/OutbreakRecomp/`.
+- **ISO-independent output (~4.1 GB):** Uses `REO_GAME_PAK=1` so the `.iso` is not duplicated inside the `.app` and can be deleted after building. Shaders, MoltenVK, and cover-art icons are bundled inside, while saves live in `~/Library/Application Support/OutbreakRecomp/`.
 
 ## Supported ISOs
 
@@ -77,7 +77,7 @@ builtin unlock
 Then launch the app with `REO_CHEATS_FILE`:
 
 ```zsh
-REO_CHEATS_FILE="$HOME/Library/Application Support/OutbreakRecomp/cheats.txt" open "Resident Evil Outbreak.app"
+REO_CHEATS_FILE="$HOME/Library/Application Support/OutbreakRecomp/cheats.txt" open "/Applications/Resident Evil Outbreak.app"
 ```
 
 ## Credits
