@@ -80,7 +80,14 @@ final class CompilerViewModel: ObservableObject {
         let plistRoot = Bundle.main.infoDictionary?["REORepoRoot"] as? String
         let resolved = envRoot ?? plistRoot ?? FileManager.default.currentDirectoryPath
         self.repoRoot = URL(fileURLWithPath: resolved)
-        self.outputDir = self.repoRoot
+        let systemApps = URL(fileURLWithPath: "/Applications")
+        if FileManager.default.isWritableFile(atPath: systemApps.path) {
+            self.outputDir = systemApps
+        } else {
+            let userApps = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications")
+            try? FileManager.default.createDirectory(at: userApps, withIntermediateDirectories: true)
+            self.outputDir = userApps
+        }
     }
 
     var selectedCount: Int {

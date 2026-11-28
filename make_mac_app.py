@@ -490,6 +490,15 @@ def clean_input_path(path_str: str) -> Path:
     return Path(os.path.expanduser(s)).resolve()
 
 
+def default_output_dir() -> Path:
+    apps = Path("/Applications")
+    if apps.is_dir() and os.access(apps, os.W_OK):
+        return apps
+    user_apps = Path.home() / "Applications"
+    user_apps.mkdir(parents=True, exist_ok=True)
+    return user_apps
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Compile a Resident Evil Outbreak PS2 ISO into a standalone native macOS App."
@@ -511,8 +520,8 @@ def main():
         "--output-dir",
         "-o",
         type=Path,
-        default=ROOT,
-        help="Directory to place the final .app bundle (default: current repository)",
+        default=default_output_dir(),
+        help="Directory to place the final .app bundle (default: /Applications)",
     )
     parser.add_argument(
         "--cover",
