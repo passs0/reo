@@ -42,10 +42,12 @@ git clone https://github.com/passs0/reo.git && cd reo
 ./MakeOutbreakApp.command
 ```
 
-Or build from the command line:
+Or build / update from the command line:
 
 ```zsh
-python3 make_mac_app.py "/path/to/Resident Evil Outbreak.iso"
+./MakeOutbreakApp.command "/path/to/Resident Evil Outbreak.iso"
+# Or update an existing app without needing the ISO:
+./MakeOutbreakApp.command "/Applications/Resident Evil Outbreak.app"
 # Optional flags: --modern-controls | --resolution 2 | --cover "/path/to/art.jpg" | -o ~/Desktop
 ```
 

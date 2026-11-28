@@ -11,21 +11,15 @@ elif [[ -f "/usr/local/bin/brew" ]]; then
     eval "$(/usr/local/bin/brew shellenv)"
 fi
 
-# CLI mode if arguments are provided
-if (( $# > 0 )); then
-    exec python3 "$DIR/make_mac_app.py" "$@"
-fi
-
-# GUI mode: Build & launch the native Apple-HIG SwiftUI Compiler App
 APP_DIR="$DIR/build-macos/Outbreak Compiler.app"
 APP_BIN="$APP_DIR/Contents/MacOS/OutbreakCompiler"
 SWIFT_SRC="$DIR/tools/macos/OutbreakCompilerApp.swift"
 
 if [[ ! -x "$APP_BIN" || "$SWIFT_SRC" -nt "$APP_BIN" ]]; then
-    echo "Building native Outbreak Compiler.app..."
+    echo "Building native Swift Outbreak Compiler..."
     mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
     swiftc -parse-as-library -O -target arm64-apple-macosx14.0 \
-        -framework SwiftUI -framework AppKit -framework UniformTypeIdentifiers \
+        -framework SwiftUI -framework AppKit -framework CryptoKit -framework UniformTypeIdentifiers \
         "$SWIFT_SRC" -o "$APP_BIN"
 
     cat > "$APP_DIR/Contents/Info.plist" <<PLIST
@@ -53,6 +47,10 @@ if [[ ! -x "$APP_BIN" || "$SWIFT_SRC" -nt "$APP_BIN" ]]; then
 </plist>
 PLIST
     codesign -s - --force --deep "$APP_DIR" >/dev/null 2>&1 || true
+fi
+
+if (( $# > 0 )); then
+    REO_REPO_ROOT="$DIR" exec "$APP_BIN" "$@"
 fi
 
 exec /usr/bin/open "$APP_DIR"

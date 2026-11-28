@@ -80,7 +80,9 @@ def prepare(path, url, pin, patch_directory=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--iso", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--iso", type=Path)
+    source.add_argument("--data-dir", type=Path, help="Existing extracted game data directory (e.g. from an existing .app)")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--build", type=Path, default=ROOT / "build-macos")
     parser.add_argument("--game", choices=("file1", "file2"), default="file1",
@@ -116,7 +118,7 @@ def main():
     prepare(toml11, "https://github.com/ToruNiina/toml11.git", TOML11_PIN)
     if args.game == "file2":
         return build_file2(args, build, ps2, gs, elfio, toml11, metal_driver)
-    disc = import_iso(args.iso, build / "imports")
+    disc = args.data_dir.resolve() if args.data_dir else import_iso(args.iso, build / "imports")
     elf = disc / "SLUS_207.65"
     metadata = ROOT / "recomp/config"
     run(sys.executable, ROOT / "tools/local_build/generate_catalogues.py", "--elf", elf,
@@ -177,7 +179,7 @@ def main():
     run("cmake", "--build", build / "graphics", "--target", "macos_present_check", "--parallel", args.jobs)
     run(build / "graphics/macos_present_check", build / "game/recomp/reo-gpu-present", env=check_environment)
     record = {
-        "format": 1, "iso": str(args.iso.resolve()), "data": str(disc),
+        "format": 1, "iso": str(args.iso.resolve()) if args.iso else "", "data": str(disc),
         "executable": str(build / "game/recomp/reo_recomp"),
         "gameplayValidated": False, "performanceMeasured": False}
     (build / "macos-build.json").write_text(json.dumps(record, indent=2))
@@ -232,7 +234,7 @@ def build_file2(args, build, ps2, gs, elfio, toml11, metal_driver):
     work = build / "file2"
     project = work / "project"
     sync_project(project, ps2)
-    disc = import_iso(args.iso, build / "imports", game="file2")
+    disc = args.data_dir.resolve() if args.data_dir else import_iso(args.iso, build / "imports", game="file2")
     elf = disc / "SLUS_209.84"
     metadata = ROOT / "recomp/config/file2"
     runtime = project / "third_party/PS2Recomp"
@@ -289,7 +291,7 @@ def build_file2(args, build, ps2, gs, elfio, toml11, metal_driver):
     run(build / "graphics/macos_present_check", game / "recomp/reo-gpu-present", env=check_environment)
     record_path = build / "macos-build.json"
     record = json.loads(record_path.read_text()) if record_path.exists() else {"format": 1}
-    record.update({"file2Iso": str(args.iso.resolve()), "file2Data": str(disc),
+    record.update({"file2Iso": str(args.iso.resolve()) if args.iso else "", "file2Data": str(disc),
                    "file2Executable": str(game / "recomp/reo_recomp_file2"), "file2GameplayValidated": False})
     record_path.write_text(json.dumps(record, indent=2))
     print("Native File #2 build complete:", game / "recomp/reo_recomp_file2")
