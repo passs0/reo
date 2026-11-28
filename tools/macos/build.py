@@ -20,7 +20,6 @@ from generate_queue_control import generate as generate_queue
 from reconstruct_vu import reconstruct
 from source_recipes import apply_plan
 from play import molten_library
-from package_app import package_app
 
 PS2_PIN = "c46d1c7d8ab00fbfa18d2c1f764c559e4e5dc78f"
 GS_PIN = "cc6184af7e0c03da603045ca371ffa5dae9b0655"
@@ -182,7 +181,7 @@ def main():
         "executable": str(build / "game/recomp/reo_recomp"),
         "gameplayValidated": False, "performanceMeasured": False}
     (build / "macos-build.json").write_text(json.dumps(record, indent=2))
-    print("Local application:", package_app(build, record, metal_driver))
+    print("Native File #1 build complete:", build / "game/recomp/reo_recomp")
     print("Native build complete. Gameplay and performance still require validation.")
 
 
