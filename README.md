@@ -46,7 +46,7 @@ Or build from the command line:
 
 ```zsh
 python3 make_mac_app.py "/path/to/Resident Evil Outbreak.iso"
-# Optional flags: --modern-controls | --resolution 2 | --cover "/path/to/art.jpg" | -o ~/Desktop | --link-iso
+# Optional flags: --modern-controls | --resolution 2 | --cover "/path/to/art.jpg" | -o ~/Desktop
 ```
 
 *(Pass `--install-deps` if you want the compiler script to install Homebrew dependencies automatically.)*

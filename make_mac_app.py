@@ -345,7 +345,6 @@ def create_app_bundle(
     linear_filter: bool = True,
     fullscreen: bool = True,
     modern_controls: bool = False,
-    embed_iso: bool = True,
 ):
     game = GAMES[game_key]
     app_path = output_dir / game["app_name"]
@@ -373,21 +372,10 @@ def create_app_bundle(
     # 2. MoltenVK framework
     shutil.copy2(molten_dylib, frameworks / "libMoltenVK.dylib")
 
-    # 3. Game Assets & ISO
+    # 3. Game Assets (ISO-independent via REO_GAME_PAK=1)
     res_data = resources / "data"
     print(f"Bundling extracted game assets into {res_data.name}...")
     shutil.copytree(data_dir, res_data, dirs_exist_ok=True)
-
-    dest_iso = resources / "game.iso"
-    if embed_iso:
-        print(f"Embedding disc image into app bundle (standalone mode)...")
-        try:
-            os.link(iso_path, dest_iso)
-        except OSError:
-            shutil.copy2(iso_path, dest_iso)
-    else:
-        print(f"Symlinking disc image to app bundle (--link-iso mode)...")
-        dest_iso.symlink_to(iso_path.resolve())
 
     # 4. App Icon (Original retail cover art)
     prepare_cover_icon(game_key, custom_cover, resources / "AppIcon.icns")
@@ -403,14 +391,9 @@ mkdir -p "$user_data/memory-cards/default/data"
 cd "$user_data"
 
 export GRANITE_VULKAN_LIBRARY="$app_contents/Frameworks/libMoltenVK.dylib"
+export REO_GAME_PAK="1"
 export REO_MC0_ROOT="${{REO_MC0_ROOT:-$user_data/memory-cards/default/data}}"
 export REO_MC1_ROOT="${{REO_MC1_ROOT:-:none:}}"
-
-if [[ -f "$app_contents/Resources/game.iso" ]]; then
-    export REO_ISO="$app_contents/Resources/game.iso"
-elif [[ -L "$app_contents/Resources/game.iso" ]]; then
-    export REO_ISO="$(readlink "$app_contents/Resources/game.iso")"
-fi
 
 # Graphics Quality & Anti-Aliasing (Fixes pixelation on Retina displays)
 : ${{REO_INTERNAL_RESOLUTION:="{resolution_scale}"}}    # 4 = 4x scale (4K Ultra supersampled), 2 = 2x HD, 1 = native 480p
@@ -557,11 +540,6 @@ def main():
         help="Enable Modern Controls on gamepads (L2 Aim, L2+R2 Shoot, L3/Square Run) instead of original PS2 layout",
     )
     parser.add_argument(
-        "--link-iso",
-        action="store_true",
-        help="Symlink the ISO instead of embedding it into the app bundle (saves ~2-4 GB)",
-    )
-    parser.add_argument(
         "--install-deps",
         action="store_true",
         help="Automatically install missing Homebrew dependencies",
@@ -652,7 +630,6 @@ def main():
         linear_filter=not args.no_linear_filter,
         fullscreen=not args.windowed,
         modern_controls=args.modern_controls,
-        embed_iso=not args.link_iso,
     )
 
     print("\n=======================================================")

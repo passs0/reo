@@ -60,7 +60,6 @@ final class CompilerViewModel: ObservableObject {
     @Published var linearFilter: Bool = true
     @Published var fullscreen: Bool = true
     @Published var modernControls: Bool = false
-    @Published var embedISO: Bool = true
     @Published var autoInstallDeps: Bool = true
 
     @Published var isBuilding: Bool = false
@@ -152,7 +151,6 @@ final class CompilerViewModel: ObservableObject {
         let useLinear = linearFilter
         let useFullscreen = fullscreen
         let useModern = modernControls
-        let useEmbed = embedISO
         let useInstallDeps = autoInstallDeps
         let outDir = outputDir
         let rootDir = repoRoot
@@ -178,7 +176,6 @@ final class CompilerViewModel: ObservableObject {
                 if !useLinear { args.append("--no-linear-filter") }
                 if !useFullscreen { args.append("--windowed") }
                 if useModern { args.append("--modern-controls") }
-                if !useEmbed { args.append("--link-iso") }
                 if useInstallDeps { args.append("--install-deps") }
 
                 let process = Process()
@@ -348,16 +345,6 @@ struct ContentView: View {
                             .disabled(model.isBuilding)
                         }
                     }
-                    Toggle(isOn: $model.embedISO) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Embed Disc Image in App")
-                            Text("Self-contained .app bundle (turn off to symlink and save ~2–4 GB)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .disabled(model.isBuilding)
-
                     Toggle(isOn: $model.autoInstallDeps) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Auto-Install Build Tools")
