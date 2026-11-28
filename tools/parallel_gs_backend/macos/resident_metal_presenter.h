@@ -182,7 +182,7 @@ class ResidentMetalPresenter {
                                  capabilities.maxImageExtent.width),
                       std::clamp(height, capabilities.minImageExtent.height,
                                  capabilities.maxImageExtent.height)};
-        uint32_t imageCount = std::max(2u, capabilities.minImageCount);
+        uint32_t imageCount = std::max(3u, capabilities.minImageCount);
         if (capabilities.maxImageCount)
             imageCount = std::min(imageCount, capabilities.maxImageCount);
         VkSwapchainCreateInfoKHR info{VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR};

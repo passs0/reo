@@ -139,8 +139,15 @@ uint8_t axis(float value) {
 void capture() {
     if (![NSThread isMainThread])
         return;
-    static id monitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown | NSEventMaskKeyUp
+    static double lastMouseMoveTime = 0.0;
+    static bool cursorHiddenForIdle = false;
+    static id monitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskMouseMoved
         handler:^NSEvent*(NSEvent* event) {
+            if (event.type == NSEventTypeMouseMoved) {
+                lastMouseMoveTime = [NSDate timeIntervalSinceReferenceDate];
+                cursorHiddenForIdle = false;
+                return event;
+            }
             if (event.keyCode < keys.size())
                 keys[event.keyCode] = event.type == NSEventTypeKeyDown &&
                     !(event.modifierFlags & NSEventModifierFlagCommand);
@@ -162,8 +169,16 @@ void capture() {
         }];
     (void)monitor;
     const bool active = NSApp.active;
-    if (!active)
+    if (!active) {
         keys.fill(false);
+        cursorHiddenForIdle = false;
+    } else if (!cursorHiddenForIdle) {
+        const double now = [NSDate timeIntervalSinceReferenceDate];
+        if (now - lastMouseMoveTime >= 1.5) {
+            [NSCursor setHiddenUntilMouseMoves:YES];
+            cursorHiddenForIdle = true;
+        }
+    }
     {
         // Log controller visibility and focus changes so "connected but ignored" is diagnosable.
         static long lastCount = -1;
