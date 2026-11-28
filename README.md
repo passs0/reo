@@ -60,6 +60,24 @@ python3 make_mac_app.py "/path/to/Resident Evil Outbreak.iso"
 
 Connected PS4, PS5, Xbox, and Switch Pro controllers work out of the box. Keyboard defaults: `WASD` move, `Q` run, `Space` action/confirm, `2` aim, `E` back, `R` inventory, `4` tackle, `1`/`3` switch target, Arrow keys callouts, `Return` pause, `Delete` map.
 
+## Cheats
+
+Create a plain text file (for example `~/Library/Application Support/OutbreakRecomp/cheats.txt`) starting with `REO-CHEATS-2` and any built-ins you want (`health`, `infection`, `ammo`, `unlock`, `points`, `escape`):
+
+```text
+REO-CHEATS-2
+builtin health
+builtin infection
+builtin ammo
+builtin unlock
+```
+
+Then launch the app with `REO_CHEATS_FILE`:
+
+```zsh
+REO_CHEATS_FILE="$HOME/Library/Application Support/OutbreakRecomp/cheats.txt" open "Resident Evil Outbreak.app"
+```
+
 ## Credits
 
 Built on [Ninjacornix/reo](https://github.com/Ninjacornix/reo), [PS2Recomp](https://github.com/sp00nznet/PS2Recomp), [paraLLEl-GS](https://github.com/Arntzen-Software/parallel-gs), [Granite](https://github.com/Themaister/Granite), and [MoltenVK](https://github.com/KhronosGroup/MoltenVK). No copyrighted game files or ISOs are included.
