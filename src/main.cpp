@@ -8,6 +8,9 @@
 #ifdef _WIN32
 #include <windows.h>
 #endif
+#ifdef __APPLE__
+#include <pthread.h>
+#endif
 
 #include "config.h"
 #include "runtime/core/context.h"
@@ -41,6 +44,9 @@ static void print_banner(const reo::GameInfo& info) {
 }
 
 int main(int argc, char* argv[]) {
+#ifdef __APPLE__
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+#endif
     // Load configuration (includes game selection)
     reo::Config config;
     if (!config.load(argc, argv)) {
