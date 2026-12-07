@@ -105,6 +105,7 @@ struct BuildOptions {
     var fullscreen: Bool = true
     var modernControls: Bool = false
     var autoInstallDeps: Bool = true
+    var cleanBuildAfter: Bool = true
     var customCover: URL? = nil
     var jobs: Int = max(1, ProcessInfo.processInfo.processorCount)
     var outputDir: URL
@@ -424,6 +425,7 @@ enum CompilerCore {
         let destExe = macos.appendingPathComponent(profile.binaryName)
         try fm.copyItem(at: executable, to: destExe)
         try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: destExe.path)
+        try? runSync("/usr/bin/strip", args: ["-rSTx", destExe.path])
 
         let shadersDir = executable.deletingLastPathComponent().appendingPathComponent("reo-gpu-present")
         if fm.fileExists(atPath: shadersDir.path) {
@@ -435,9 +437,13 @@ enum CompilerCore {
 
         // 3. Game Assets (ISO-independent via REO_GAME_PAK=1)
         let resData = resources.appendingPathComponent("data")
+        let importsPrefix = repoRoot.appendingPathComponent("build-macos/imports").resolvingSymlinksInPath().path + "/"
         if let preserved = preservedData {
             log("Reusing existing game assets in data...\n")
             try fm.moveItem(at: preserved, to: resData)
+        } else if dataResolved.hasPrefix(importsPrefix) {
+            log("Moving extracted game assets into data (zero duplicate copy)...\n")
+            try fm.moveItem(at: dataDir, to: resData)
         } else {
             log("Bundling extracted game assets into data...\n")
             try fm.copyItem(at: dataDir, to: resData)
@@ -535,6 +541,36 @@ enum CompilerCore {
         return appPath
     }
 
+    static func cleanupAfterBuild(repoRoot: URL, fullClean: Bool, log: (String) -> Void) {
+        let fm = FileManager.default
+        let buildDir = repoRoot.appendingPathComponent("build-macos")
+        guard fm.fileExists(atPath: buildDir.path) else { return }
+
+        // Always remove ephemeral ISO imports and moltenvk-controls-* temp directories
+        if let items = try? fm.contentsOfDirectory(at: buildDir, includingPropertiesForKeys: nil) {
+            for item in items {
+                let name = item.lastPathComponent
+                if name == "Outbreak Compiler.app" { continue }
+                if fullClean || name == "imports" || name.hasPrefix("moltenvk-controls-") {
+                    try? fm.removeItem(at: item)
+                }
+            }
+        }
+
+        if fullClean {
+            // Remove generated config symlinks so a future clean build starts fresh
+            let configDir = repoRoot.appendingPathComponent("recomp/config")
+            for linkName in ["output", "output_extra", "output_overlay", "output_ovl"] {
+                let linkURL = configDir.appendingPathComponent(linkName)
+                if let attrs = try? fm.attributesOfItem(atPath: linkURL.path),
+                   attrs[.type] as? FileAttributeType == .typeSymbolicLink {
+                    try? fm.removeItem(at: linkURL)
+                }
+            }
+            log("Cleaned temporary build artifacts (minimum disk footprint).\n")
+        }
+    }
+
     static func buildOne(
         source: URL,
         repoRoot: URL,
@@ -628,6 +664,7 @@ enum CLIRunner {
           --no-linear-filter        Use raw nearest-neighbor pixels instead of bilinear smoothing
           --windowed                Start windowed instead of fullscreen (fullscreen triggers Game Mode)
           --modern-controls         Enable Modern Controls (L2 Aim, L2+R2 Shoot, L3/Square Run)
+          --keep-build-cache        Keep build-macos/ compiler cache (~1.6 GB) for faster rebuilds
           --install-deps            Auto-install missing Homebrew dependencies
         """)
     }
@@ -649,6 +686,8 @@ enum CLIRunner {
                 options.fullscreen = false
             case "--modern-controls":
                 options.modernControls = true
+            case "--keep-build-cache":
+                options.cleanBuildAfter = false
             case "--install-deps":
                 options.autoInstallDeps = true
             case "-j", "--jobs":
@@ -714,6 +753,10 @@ enum CLIRunner {
                 print(chunk, terminator: "")
                 fflush(stdout)
             }
+            CompilerCore.cleanupAfterBuild(repoRoot: repoRoot, fullClean: options.cleanBuildAfter) { chunk in
+                print(chunk, terminator: "")
+                fflush(stdout)
+            }
             print("\n=======================================================")
             print("  BUILD SUCCEEDED!")
             print("=======================================================")
@@ -742,6 +785,7 @@ final class CompilerViewModel: ObservableObject {
     @Published var fullscreen: Bool = true
     @Published var modernControls: Bool = false
     @Published var autoInstallDeps: Bool = true
+    @Published var cleanBuildAfter: Bool = true
 
     @Published var isBuilding: Bool = false
     @Published var statusMessage: String = ""
@@ -816,6 +860,7 @@ final class CompilerViewModel: ObservableObject {
             fullscreen: fullscreen,
             modernControls: modernControls,
             autoInstallDeps: autoInstallDeps,
+            cleanBuildAfter: cleanBuildAfter,
             outputDir: outputDir
         )
         let root = repoRoot
@@ -858,6 +903,8 @@ final class CompilerViewModel: ObservableObject {
                         return
                     }
                 }
+
+                CompilerCore.cleanupAfterBuild(repoRoot: root, fullClean: options.cleanBuildAfter, log: appendLog)
 
                 DispatchQueue.main.async {
                     self.isBuilding = false
@@ -974,6 +1021,16 @@ struct ContentView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Auto-Install Build Tools")
                             Text("Install missing Homebrew packages (cmake, ninja, molten-vk) if needed")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .disabled(model.isBuilding)
+
+                    Toggle(isOn: $model.cleanBuildAfter) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Clean Build Cache After Finish")
+                            Text("Removes temporary build files (~5.8 GB) for the smallest footprint")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

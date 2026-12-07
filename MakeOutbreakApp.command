@@ -18,9 +18,10 @@ SWIFT_SRC="$DIR/tools/macos/OutbreakCompilerApp.swift"
 if [[ ! -x "$APP_BIN" || "$SWIFT_SRC" -nt "$APP_BIN" ]]; then
     echo "Building native Swift Outbreak Compiler..."
     mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
-    swiftc -parse-as-library -O -target arm64-apple-macosx14.0 \
+    swiftc -parse-as-library -Osize -Xlinker -dead_strip -target arm64-apple-macosx14.0 \
         -framework SwiftUI -framework AppKit -framework CryptoKit -framework UniformTypeIdentifiers \
         "$SWIFT_SRC" -o "$APP_BIN"
+    strip -rSTx "$APP_BIN" 2>/dev/null || true
 
     cat > "$APP_DIR/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

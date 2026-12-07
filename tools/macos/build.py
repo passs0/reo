@@ -138,7 +138,10 @@ def main():
     controls = Path(tempfile.mkdtemp(prefix="moltenvk-controls-", dir=build))
     check_environment = dict(os.environ, GRANITE_VULKAN_LIBRARY=str(metal_driver),
                              REO_PARALLEL_GS_DESCRIPTOR_BUFFER="0")
-    run(build / "graphics/parallel_gs_check", controls, env=check_environment)
+    try:
+        run(build / "graphics/parallel_gs_check", controls, env=check_environment)
+    finally:
+        shutil.rmtree(controls, ignore_errors=True)
     generated = build / "generated"
     if not generated.exists():
         generate(build / "ps2recomp/ps2xRecomp/ps2_recomp", disc, metadata, generated, args.jobs)
