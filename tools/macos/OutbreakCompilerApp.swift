@@ -777,6 +777,7 @@ enum CLIRunner {
 final class CompilerViewModel: ObservableObject {
     @Published var file1Source: URL?
     @Published var file2Source: URL?
+    @Published var customCover: URL?
     @Published var outputDir: URL
 
     @Published var resolution: ResolutionOption = .x4
@@ -827,6 +828,16 @@ final class CompilerViewModel: ObservableObject {
         }
     }
 
+    func pickCover() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose Cover Art Image (PNG, JPG, ICNS)"
+        panel.allowedContentTypes = [.png, .jpeg, .icns, .image]
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url {
+            customCover = url
+        }
+    }
+
     func pickOutputDir() {
         let panel = NSOpenPanel()
         panel.title = "Choose Destination Folder for .app Bundle(s)"
@@ -861,6 +872,7 @@ final class CompilerViewModel: ObservableObject {
             modernControls: modernControls,
             autoInstallDeps: autoInstallDeps,
             cleanBuildAfter: cleanBuildAfter,
+            customCover: customCover,
             outputDir: outputDir
         )
         let root = repoRoot
@@ -1005,6 +1017,31 @@ struct ContentView: View {
                 .disabled(model.isBuilding)
 
                 Section {
+                    LabeledContent("Cover Art") {
+                        HStack(spacing: 8) {
+                            if let cover = model.customCover {
+                                Text(cover.lastPathComponent)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                    .foregroundStyle(.primary)
+                                Button {
+                                    model.customCover = nil
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .foregroundStyle(.secondary)
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(model.isBuilding)
+                            } else {
+                                Text("Default bundled cover")
+                                    .foregroundStyle(.secondary)
+                            }
+                            Button("Choose…") {
+                                model.pickCover()
+                            }
+                            .disabled(model.isBuilding)
+                        }
+                    }
                     LabeledContent("Save App To") {
                         HStack(spacing: 8) {
                             Text(model.outputDir.path)
