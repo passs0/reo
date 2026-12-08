@@ -9,6 +9,13 @@
 #include <cstdio>
 #include <cstdlib>
 
+#ifdef __APPLE__
+namespace reo::macos_input {
+__attribute__((weak)) uint32_t cheat_flags();
+__attribute__((weak)) void set_cheat_flags(uint32_t flags);
+}
+#endif
+
 #if defined(REO_GAME_FILE2)
 extern void o2_006BD820_0x6bd820(uint8_t*, R5900Context*, PS2Runtime*);
 #else
@@ -28,13 +35,20 @@ inline constexpr uint32_t escapeTimerService = 0x68c7b0u, gameplayOverlayBase = 
 inline std::vector<Write> active;
 inline unsigned builtinFlags = 0;
 inline void (*originalService)(uint8_t*, R5900Context*, PS2Runtime*) = nullptr;
+inline unsigned effectiveBuiltins() {
+#ifdef __APPLE__
+    if (reo::macos_input::cheat_flags)
+        return builtinFlags | reo::macos_input::cheat_flags();
+#endif
+    return builtinFlags;
+}
 inline void escapeTimers(uint8_t* ram, R5900Context* ctx, PS2Runtime* runtime) {
     // The original updater only decrements eight signed 30 Hz countdowns
     // and sets their expiry flags. Freezing it leaves positive timers unchanged,
     // just like the original escape-time cheat's zero-decrement instruction.
     // Inactive (-1) and expired (0) timers stay untouched; script waits and
     // total play time are updated by separate functions which still run.
-    if (ctx->pc == escapeTimerService && (builtinFlags & InfiniteEscapeTime)) {
+    if (ctx->pc == escapeTimerService && (effectiveBuiltins() & InfiniteEscapeTime)) {
         ctx->pc = GPR_U32(ctx, 31);
         return;
     }
@@ -47,8 +61,9 @@ inline void escapeTimers(uint8_t* ram, R5900Context* ctx, PS2Runtime* runtime) {
 inline void service(uint8_t* ram, R5900Context* ctx, PS2Runtime* runtime) {
     // Original per-frame service, on the guest owner. Never write from a host timer.
     if (ctx->pc == frameService) {
+        const unsigned flags = effectiveBuiltins();
         apply(active, ram, false);
-        const auto result = applyBuiltins(builtinFlags, ram, selectedGame);
+        const auto result = applyBuiltins(flags, ram, selectedGame);
         static bool unlocksReported = false;
         if (result.unlocks && !unlocksReported) {
             unlocksReported = true;
@@ -65,7 +80,7 @@ inline void service(uint8_t* ram, R5900Context* ctx, PS2Runtime* runtime) {
                 std::fprintf(
                     stderr,
                     "[CHEATS] player=%u builtins=%u health=%u/%u virus=%u firearmSlots=%u\n",
-                    result.player, builtinFlags, result.health, result.maximum, result.virus,
+                    result.player, flags, result.health, result.maximum, result.virus,
                     result.ammunitionSlots);
         }
         static bool reported = false;

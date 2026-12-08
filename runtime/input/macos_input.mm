@@ -77,6 +77,176 @@ std::atomic<bool>& postAAActive() {
     }()};
     return flag;
 }
+std::atomic<uint32_t>& cheatFlagsActive() {
+    static std::atomic<uint32_t> flags{0};
+    return flags;
+}
+} // namespace
+} // namespace reo::macos_input
+
+@interface REOOverlayTarget : NSObject
+@property (nonatomic, assign) NSPanel* panel;
+@property (nonatomic, assign) NSButton* modernButton;
+@property (nonatomic, assign) NSButton* aaButton;
+@property (nonatomic, strong) NSMutableArray<NSButton*>* cheatButtons;
+- (void)syncControls;
+@end
+
+@implementation REOOverlayTarget
+- (void)syncControls {
+    if (self.modernButton)
+        self.modernButton.state = reo::macos_input::modernControlsActive().load(std::memory_order_relaxed) ? NSControlStateValueOn : NSControlStateValueOff;
+    if (self.aaButton)
+        self.aaButton.state = reo::macos_input::postAAActive().load(std::memory_order_relaxed) ? NSControlStateValueOn : NSControlStateValueOff;
+    const uint32_t flags = reo::macos_input::cheatFlagsActive().load(std::memory_order_relaxed);
+    for (NSButton* btn in self.cheatButtons) {
+        const uint32_t bit = static_cast<uint32_t>(btn.tag);
+        btn.state = (flags & bit) ? NSControlStateValueOn : NSControlStateValueOff;
+    }
+}
+- (void)toggleModern:(NSButton*)sender {
+    reo::macos_input::modernControlsActive().store(sender.state == NSControlStateValueOn, std::memory_order_relaxed);
+}
+- (void)togglePostAA:(NSButton*)sender {
+    reo::macos_input::postAAActive().store(sender.state == NSControlStateValueOn, std::memory_order_relaxed);
+}
+- (void)toggleFullscreen:(id)sender {
+    (void)sender;
+    for (NSWindow* w in NSApp.windows) {
+        if (w != self.panel && w.isVisible) {
+            [w toggleFullScreen:nil];
+            break;
+        }
+    }
+}
+- (void)toggleCheat:(NSButton*)sender {
+    const uint32_t bit = static_cast<uint32_t>(sender.tag);
+    uint32_t current = reo::macos_input::cheatFlagsActive().load(std::memory_order_relaxed);
+    if (sender.state == NSControlStateValueOn)
+        current |= bit;
+    else
+        current &= ~bit;
+    reo::macos_input::cheatFlagsActive().store(current, std::memory_order_relaxed);
+}
+- (void)closeOverlay:(id)sender {
+    (void)sender;
+    [self.panel orderOut:nil];
+}
+@end
+
+namespace reo::macos_input {
+namespace {
+REOOverlayTarget* overlayController(bool createIfMissing) {
+    static REOOverlayTarget* target = nil;
+    if (target || !createIfMissing)
+        return target;
+
+    target = [[REOOverlayTarget alloc] init];
+    target.cheatButtons = [NSMutableArray array];
+
+    const NSRect frame = NSMakeRect(0, 0, 320, 360);
+    NSPanel* panel = [[NSPanel alloc] initWithContentRect:frame
+                                                styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskNonactivatingPanel
+                                                  backing:NSBackingStoreBuffered
+                                                    defer:NO];
+    panel.title = @"REO Overlay (F1)";
+    panel.floatingPanel = YES;
+    panel.hidesOnDeactivate = YES;
+    panel.level = NSFloatingWindowLevel;
+    panel.collectionBehavior = NSWindowCollectionBehaviorMoveToActiveSpace | NSWindowCollectionBehaviorFullScreenAuxiliary;
+    panel.releasedWhenClosed = NO;
+    target.panel = panel;
+
+    NSVisualEffectView* blur = [[NSVisualEffectView alloc] initWithFrame:frame];
+    blur.material = NSVisualEffectMaterialHUDWindow;
+    blur.blendingMode = NSVisualEffectBlendingModeBehindWindow;
+    blur.state = NSVisualEffectStateActive;
+    panel.contentView = blur;
+
+    NSStackView* stack = [[NSStackView alloc] initWithFrame:NSInsetRect(frame, 18, 16)];
+    stack.orientation = NSUserInterfaceLayoutOrientationVertical;
+    stack.alignment = NSLayoutAttributeLeading;
+    stack.spacing = 8;
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [blur addSubview:stack];
+    [NSLayoutConstraint activateConstraints:@[
+        [stack.topAnchor constraintEqualToAnchor:blur.topAnchor constant:16],
+        [stack.leadingAnchor constraintEqualToAnchor:blur.leadingAnchor constant:18],
+        [stack.trailingAnchor constraintEqualToAnchor:blur.trailingAnchor constant:-18],
+    ]];
+
+    auto addHeader = [&](NSString* title) {
+        NSTextField* label = [NSTextField labelWithString:title];
+        label.font = [NSFont systemFontOfSize:12 weight:NSFontWeightSemibold];
+        label.textColor = [NSColor secondaryLabelColor];
+        [stack addArrangedSubview:label];
+    };
+    auto addCheckbox = [&](NSString* title, SEL action, NSInteger tag) -> NSButton* {
+        NSButton* btn = [NSButton checkboxWithTitle:title target:target action:action];
+        btn.tag = tag;
+        [stack addArrangedSubview:btn];
+        return btn;
+    };
+
+    addHeader(@"CONTROLS & GRAPHICS");
+    target.modernButton = addCheckbox(@"Modern Controls (F3)", @selector(toggleModern:), 0);
+    target.aaButton = addCheckbox(@"Post-AA Anti-Aliasing (F4)", @selector(togglePostAA:), 0);
+
+    NSButton* fsBtn = [NSButton buttonWithTitle:@"Toggle Fullscreen / Game Mode (F11)" target:target action:@selector(toggleFullscreen:)];
+    fsBtn.bezelStyle = NSBezelStyleRounded;
+    [stack addArrangedSubview:fsBtn];
+
+    NSBox* sep = [[NSBox alloc] init];
+    sep.boxType = NSBoxSeparator;
+    [stack addArrangedSubview:sep];
+
+    addHeader(@"BUILT-IN CHEATS");
+    struct CheatItem { NSString* title; uint32_t bit; };
+    const CheatItem items[] = {
+        { @"Infinite Health", 1u << 0 },
+        { @"No Infection", 1u << 1 },
+        { @"Infinite Ammo", 1u << 2 },
+        { @"Unlock Everything", 1u << 3 },
+        { @"Max Results Points", 1u << 4 },
+        { @"Infinite Escape Time", 1u << 5 },
+    };
+    for (const auto& item : items) {
+        [target.cheatButtons addObject:addCheckbox(item.title, @selector(toggleCheat:), static_cast<NSInteger>(item.bit))];
+    }
+
+    NSButton* closeBtn = [NSButton buttonWithTitle:@"Resume Game (F1 / Esc)" target:target action:@selector(closeOverlay:)];
+    closeBtn.bezelStyle = NSBezelStyleRounded;
+    [stack addArrangedSubview:closeBtn];
+
+    [target syncControls];
+    return target;
+}
+
+bool overlayVisible() {
+    REOOverlayTarget* t = overlayController(false);
+    return t && t.panel.isVisible;
+}
+
+void toggleOverlay() {
+    REOOverlayTarget* t = overlayController(true);
+    if (t.panel.isVisible) {
+        [t.panel orderOut:nil];
+        return;
+    }
+    [t syncControls];
+    if (NSWindow* win = NSApp.keyWindow ?: NSApp.mainWindow) {
+        const NSRect wf = win.frame;
+        const NSRect pf = t.panel.frame;
+        const NSPoint origin = NSMakePoint(wf.origin.x + (wf.size.width - pf.size.width) * 0.5,
+                                           wf.origin.y + (wf.size.height - pf.size.height) * 0.5);
+        [t.panel setFrameOrigin:origin];
+    } else {
+        [t.panel center];
+    }
+    [t.panel makeKeyAndOrderFront:nil];
+    [NSCursor unhide];
+}
+
 constexpr int pressureBits[12] = {5,7,4,6,12,13,14,15,10,11,8,9};
 DualShock2State remap(const DualShock2State& source) {
     auto target = source;
@@ -152,13 +322,19 @@ void capture() {
                 keys[event.keyCode] = event.type == NSEventTypeKeyDown &&
                     !(event.modifierFlags & NSEventModifierFlagCommand);
             if (event.type == NSEventTypeKeyDown && !event.ARepeat) {
-                if (event.keyCode == 0x63) { // F3: Toggle Modern Controls
+                if (event.keyCode == 0x7A) { // F1: Toggle macOS Overlay
+                    toggleOverlay();
+                } else if (event.keyCode == 0x35 && overlayVisible()) { // Escape: Close Overlay
+                    toggleOverlay();
+                } else if (event.keyCode == 0x63) { // F3: Toggle Modern Controls
                     const bool next = !modernControlsActive().load(std::memory_order_relaxed);
                     modernControlsActive().store(next, std::memory_order_relaxed);
+                    if (REOOverlayTarget* t = overlayController(false)) [t syncControls];
                     std::fprintf(stderr, "[INPUT-MACOS] Modern Controls: %s\n", next ? "ON" : "OFF");
                 } else if (event.keyCode == 0x76) { // F4: Toggle Post-AA (SMAA/FXAA)
                     const bool next = !postAAActive().load(std::memory_order_relaxed);
                     postAAActive().store(next, std::memory_order_relaxed);
+                    if (REOOverlayTarget* t = overlayController(false)) [t syncControls];
                     std::fprintf(stderr, "[INPUT-MACOS] Post-AA: %s\n", next ? "ON" : "OFF");
                 } else if (event.keyCode == 0x67) { // F11: Toggle Native Fullscreen (Game Mode)
                     if (NSWindow* win = NSApp.keyWindow ?: NSApp.mainWindow)
@@ -172,7 +348,7 @@ void capture() {
     if (!active) {
         keys.fill(false);
         cursorHiddenForIdle = false;
-    } else if (!cursorHiddenForIdle) {
+    } else if (!cursorHiddenForIdle && !overlayVisible()) {
         const double now = [NSDate timeIntervalSinceReferenceDate];
         if (now - lastMouseMoveTime >= 1.5) {
             [NSCursor setHiddenUntilMouseMoves:YES];
@@ -285,5 +461,14 @@ DualShock2State read(int port, bool includeKeyboard) {
 }
 bool post_aa_enabled() {
     return postAAActive().load(std::memory_order_relaxed);
+}
+uint32_t cheat_flags() {
+    return cheatFlagsActive().load(std::memory_order_relaxed);
+}
+void set_cheat_flags(uint32_t flags) {
+    cheatFlagsActive().store(flags, std::memory_order_relaxed);
+    if (REOOverlayTarget* t = overlayController(false)) {
+        dispatch_async(dispatch_get_main_queue(), ^{ [t syncControls]; });
+    }
 }
 }

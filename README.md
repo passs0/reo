@@ -55,6 +55,7 @@ Or build / update from the command line:
 
 ## Controls & Shortcuts
 
+- **`F1`:** Open/close native macOS Overlay (Settings & Live Cheats)
 - **`F2`:** Toggle bilinear smoothing
 - **`F3`:** Switch between original PS2 controls and Modern Controls (`L2` aim, `L2+R2` shoot, `L3` run)
 - **`F4`:** Toggle SMAA anti-aliasing
