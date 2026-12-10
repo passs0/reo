@@ -1,0 +1,2 @@
+// Embeds the UTF-8 active code page manifest (MinGW; MSVC embeds the .manifest itself).
+1 24 "ps2_recomp.manifest"
